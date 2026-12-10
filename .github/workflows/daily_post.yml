@@ -18,8 +18,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Python dependencies
+      - name: Install system & Python dependencies
         run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install -r requirements.txt
           playwright install chromium
           playwright install-deps chromium
