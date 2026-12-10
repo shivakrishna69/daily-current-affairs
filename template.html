@@ -1,1 +1,139 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Telugu:wght@500;700&family=Patrick+Hand&family=Ramabhadra&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1080px;
+      height: 1350px;
+      background-color: #fdfbf7;
+      font-family: 'Noto Serif Telugu', serif;
+      color: #1e293b;
+      position: relative;
+      overflow: hidden;
+      padding: 64px 72px 64px 115px;
+      background-image:
+        linear-gradient(90deg, transparent 88px, #f87171 88px, #f87171 91px, transparent 91px),
+        repeating-linear-gradient(to bottom, transparent 0px, transparent 53px, #cbd5e1 54px);
+      background-size: 100% 100%, 100% 54px;
+    }
+    .spiral-column {
+      position: absolute;
+      left: 24px;
+      top: 40px;
+      bottom: 40px;
+      width: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hole {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.25);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 36px;
+      border-bottom: 3px solid #1e293b;
+      padding-bottom: 16px;
+    }
+    .title {
+      font-family: 'Ramabhadra', sans-serif;
+      font-size: 40px;
+      color: #0f172a;
+      background: linear-gradient(180deg, transparent 55%, #fde047 55%);
+      padding: 0 8px;
+    }
+    .meta-badge {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 28px;
+      background: #fef08a;
+      border: 2px solid #1e293b;
+      padding: 6px 18px;
+      border-radius: 8px;
+      box-shadow: 3px 3px 0px #1e293b;
+      transform: rotate(1.5deg);
+    }
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+    .note-card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 24px 28px;
+      box-shadow: 5px 5px 0px rgba(30, 41, 59, 0.15);
+    }
+    .tag {
+      display: inline-block;
+      font-family: 'Ramabhadra', sans-serif;
+      font-size: 22px;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 3px 14px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .headline {
+      font-family: 'Ramabhadra', sans-serif;
+      font-size: 31px;
+      line-height: 1.38;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+    .details {
+      font-size: 26px;
+      line-height: 1.54;
+      color: #1e293b;
+      font-weight: 500;
+    }
+    .footer {
+      position: absolute;
+      bottom: 34px;
+      left: 115px;
+      right: 72px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Patrick Hand', cursive;
+      font-size: 26px;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="spiral-column">
+    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+  </div>
+
+  <div class="header">
+    <div class="title">డైలీ కరెంట్ అఫైర్స్ నోట్స్</div>
+    <div class="meta-badge">{{DATE_STR}} • Slide {{SLIDE_NUM}}/{{TOTAL_SLIDES}}</div>
+  </div>
+
+  <div class="notes-list">
+    {{CARDS_HTML}}
+  </div>
+
+  <div class="footer">
+    <span>Save & Share for Daily Exam Prep 📌</span>
+    <span>{{PAGE_HANDLE}}</span>
+  </div>
+</body>
+</html>
 
