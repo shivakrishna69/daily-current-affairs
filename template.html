@@ -4,136 +4,227 @@
   <meta charset="UTF-8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Telugu:wght@500;700&family=Patrick+Hand&family=Ramabhadra&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@500;600;700&family=Patrick+Hand&family=Ramabhadra&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       width: 1080px;
-      height: 1350px;
-      background-color: #fdfbf7;
-      font-family: 'Noto Serif Telugu', serif;
+      height: 1920px;
+      background-color: #fcfaf5;
+      background-image: radial-gradient(#e5e0d5 1px, transparent 1px);
+      background-size: 28px 28px;
+      font-family: 'Noto Sans Telugu', sans-serif;
       color: #1e293b;
-      position: relative;
-      overflow: hidden;
-      padding: 64px 72px 64px 115px;
-      background-image:
-        linear-gradient(90deg, transparent 88px, #f87171 88px, #f87171 91px, transparent 91px),
-        repeating-linear-gradient(to bottom, transparent 0px, transparent 53px, #cbd5e1 54px);
-      background-size: 100% 100%, 100% 54px;
-    }
-    .spiral-column {
-      position: absolute;
-      left: 24px;
-      top: 40px;
-      bottom: 40px;
-      width: 40px;
+      padding: 46px 52px 42px 52px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
-    .hole {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #e2e8f0;
-      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.25);
+
+    /* Top Wavy Header matching @tspsc_decoded */
+    .top-header {
+      text-align: center;
+      margin-bottom: 18px;
     }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 36px;
-      border-bottom: 3px solid #1e293b;
-      padding-bottom: 16px;
-    }
-    .title {
-      font-family: 'Ramabhadra', sans-serif;
-      font-size: 40px;
-      color: #0f172a;
-      background: linear-gradient(180deg, transparent 55%, #fde047 55%);
-      padding: 0 8px;
-    }
-    .meta-badge {
-      font-family: 'Patrick Hand', cursive;
-      font-size: 28px;
-      background: #fef08a;
-      border: 2px solid #1e293b;
-      padding: 6px 18px;
-      border-radius: 8px;
-      box-shadow: 3px 3px 0px #1e293b;
-      transform: rotate(1.5deg);
-    }
-    .notes-list {
-      display: flex;
-      flex-direction: column;
-      gap: 32px;
-    }
-    .note-card {
-      background: rgba(255, 255, 255, 0.88);
-      border: 2px solid #334155;
-      border-radius: 14px;
-      padding: 24px 28px;
-      box-shadow: 5px 5px 0px rgba(30, 41, 59, 0.15);
-    }
-    .tag {
+    .header-pill {
       display: inline-block;
       font-family: 'Ramabhadra', sans-serif;
-      font-size: 22px;
-      color: #1e3a8a;
-      background: #dbeafe;
-      padding: 3px 14px;
-      border-radius: 6px;
-      margin-bottom: 10px;
+      font-size: 40px;
+      color: #881337;
+      letter-spacing: 0.5px;
+      padding: 6px 26px 12px 26px;
+      border-bottom: 4px wavy #be123c;
     }
-    .headline {
+    .header-star {
+      color: #eab308;
+      margin-right: 10px;
+    }
+
+    /* Main Points Container */
+    .points-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .topic-block {
+      border-bottom: 2px solid #cbd5e1;
+      padding-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+    }
+    .topic-block:last-child {
+      border-bottom: none;
+    }
+
+    .topic-text {
+      flex: 1;
+    }
+
+    .topic-title {
       font-family: 'Ramabhadra', sans-serif;
       font-size: 31px;
-      line-height: 1.38;
-      color: #0f172a;
-      margin-bottom: 10px;
+      color: #1e3a8a;
+      line-height: 1.35;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
     }
-    .details {
+    .num-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 36px;
+      border: 2.5px solid #1e3a8a;
+      border-radius: 50%;
+      font-family: 'Patrick Hand', cursive;
       font-size: 26px;
-      line-height: 1.54;
-      color: #1e293b;
-      font-weight: 500;
+      font-weight: 700;
+      color: #1e3a8a;
     }
-    .footer {
-      position: absolute;
-      bottom: 34px;
-      left: 115px;
-      right: 72px;
+
+    .bullet-list {
+      list-style: none;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bullet-item {
+      font-size: 25px;
+      line-height: 1.45;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .bullet-dot {
+      color: #0f172a;
+      margin-right: 8px;
+    }
+    .arrow-mark {
+      color: #047857;
+      font-weight: 700;
+      margin-left: 18px;
+      margin-right: 8px;
+    }
+    .label-maroon {
+      color: #9f1239;
+      font-weight: 700;
+    }
+    .label-green {
+      color: #065f46;
+      font-weight: 700;
+    }
+    .hl-yellow {
+      background: #fef08a;
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+    .hl-pink {
+      background: #fce7f3;
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+    .hl-blue {
+      background: #dbeafe;
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+
+    /* Topic Illustration Box on Right */
+    .topic-art {
+      width: 165px;
+      height: 145px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 2px dashed #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .topic-art img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    /* Bottom Quick Recall Box matching Slide 4 */
+    .recall-box {
+      margin-top: 14px;
+      border: 2.5px solid #6b21a8;
+      border-radius: 18px;
+      background: #faf5ff;
+      padding: 16px 24px 18px 24px;
+      position: relative;
+    }
+    .recall-title {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 28px;
+      font-weight: 700;
+      color: #7e22ce;
+      text-align: center;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    .recall-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .recall-item {
+      font-size: 22px;
+      line-height: 1.4;
+      color: #1e293b;
+      font-weight: 600;
+    }
+    .recall-key {
+      color: #065f46;
+      font-weight: 700;
+    }
+    .recall-val {
+      color: #1d4ed8;
+      font-weight: 700;
+    }
+
+    .footer-bar {
+      margin-top: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: 'Patrick Hand', cursive;
-      font-size: 26px;
-      color: #475569;
+      font-size: 24px;
+      color: #64748b;
     }
   </style>
 </head>
 <body>
-  <div class="spiral-column">
-    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
-    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
-    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
-    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
-    <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+  <div class="top-header">
+    <div class="header-pill"><span class="header-star">★</span>ప్రముఖ తాజా అంశాలు – {{DATE_STR}}</div>
   </div>
 
-  <div class="header">
-    <div class="title">డైలీ కరెంట్ అఫైర్స్ నోట్స్</div>
-    <div class="meta-badge">{{DATE_STR}} • Slide {{SLIDE_NUM}}/{{TOTAL_SLIDES}}</div>
+  <div class="points-container">
+    {{TOPICS_HTML}}
   </div>
 
-  <div class="notes-list">
-    {{CARDS_HTML}}
+  <div class="recall-box">
+    <div class="recall-title">✦ Quick Recall – One Liners ✦</div>
+    <ul class="recall-list">
+      {{RECALL_HTML}}
+    </ul>
   </div>
 
-  <div class="footer">
+  <div class="footer-bar">
     <span>Save & Share for Daily Exam Prep 📌</span>
     <span>{{PAGE_HANDLE}}</span>
   </div>
 </body>
 </html>
-
