@@ -11,7 +11,6 @@
       width: 1080px;
       height: 1920px;
       background-color: #fbf8f1;
-      /* Subtle warm paper grain */
       background-image:
         radial-gradient(rgba(180, 165, 140, 0.14) 1px, transparent 0),
         radial-gradient(rgba(160, 145, 120, 0.1) 1px, transparent 0);
@@ -25,7 +24,6 @@
       justify-content: space-between;
     }
 
-    /* Hand-drawn Top Title with SVG Wavy Underline */
     .top-header {
       text-align: center;
       margin-bottom: 12px;
@@ -49,7 +47,6 @@
       margin-top: -6px;
     }
 
-    /* Points Stack */
     .points-container {
       display: flex;
       flex-direction: column;
@@ -62,7 +59,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       position: relative;
     }
     .divider-svg {
@@ -76,7 +73,6 @@
       flex: 1;
     }
 
-    /* Blue Gel-Pen Heading */
     .topic-title {
       font-family: 'Sree Krushnadevaraya', 'Patrick Hand', serif;
       font-size: 35px;
@@ -128,7 +124,6 @@
       font-weight: 700;
     }
 
-    /* Brush-stroke Marker Highlights */
     .hl-yellow {
       background: linear-gradient(104deg, rgba(254,240,138,0) 0.9%, rgba(254,240,138,1) 2.4%, rgba(254,240,138,0.65) 5.8%, rgba(254,240,138,0.95) 93%, rgba(254,240,138,0.7) 98%, rgba(254,240,138,0) 100%);
       padding: 0 6px;
@@ -145,20 +140,27 @@
       border-radius: 4px;
     }
 
-    /* Borderless Sticker / Doodle Badge on Right (No dashed box!) */
-    .topic-doodle {
-      width: 118px;
-      height: 118px;
+    /* Borderless Illustration Floating Directly on Paper */
+    .topic-art {
+      width: 155px;
+      height: 145px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 76px;
+    }
+    .topic-art img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      filter: contrast(1.05) saturate(1.15);
+    }
+    .topic-art .fallback-emoji {
+      font-size: 82px;
       filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.12));
-      transform: rotate(-3deg);
     }
 
-    /* Hand-Drawn Imperfect Rounded Box for Quick Recall */
     .recall-box {
       margin-top: 10px;
       border: 2.5px solid #6b21a8;
