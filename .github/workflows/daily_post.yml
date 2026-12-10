@@ -2,8 +2,8 @@ name: Daily Telugu Current Affairs Post
 
 on:
   schedule:
-    # Runs every day at 7:30 AM IST (02:00 UTC)
-    - cron: '0 2 * * *'
+    # Runs every day at 2:00 PM IST (08:30 UTC)
+    - cron: '30 8 * * *'
   workflow_dispatch: # Allows manual 1-click testing anytime
 
 jobs:
