@@ -10,200 +10,206 @@
     body {
       width: 1080px;
       height: 1920px;
-      background-color: #fbf8f1;
+      background-color: #fbf9f3;
       background-image:
         radial-gradient(rgba(180, 165, 140, 0.14) 1px, transparent 0),
         radial-gradient(rgba(160, 145, 120, 0.1) 1px, transparent 0);
-      background-size: 32px 32px;
-      background-position: 0 0, 16px 16px;
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
       font-family: 'NTR', 'Patrick Hand', sans-serif;
       color: #1e293b;
-      padding: 42px 54px 36px 54px;
+      padding: 36px 46px 32px 46px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
 
+    /* Top Wavy Pill Header matching reference */
     .top-header {
       text-align: center;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
     }
-    .header-wrap {
+    .header-star {
+      font-size: 38px;
+      color: #f59e0b;
+      filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.15));
+    }
+    .header-pill {
       display: inline-block;
-      position: relative;
-      padding: 0 18px 8px 18px;
-    }
-    .header-text {
       font-family: 'Sree Krushnadevaraya', 'Patrick Hand', serif;
-      font-size: 46px;
+      font-size: 40px;
       font-weight: 700;
-      color: #881337;
-      letter-spacing: 0.4px;
-    }
-    .wavy-svg {
-      display: block;
-      width: 100%;
-      height: 12px;
-      margin-top: -6px;
+      color: #312e81;
+      padding: 4px 34px 6px 34px;
+      border: 3px solid #db2777;
+      border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+      background: rgba(255, 255, 255, 0.65);
+      box-shadow: 0 3px 0 rgba(219, 39, 119, 0.25);
     }
 
-    .points-container {
+    /* 5-Topic Container */
+    .topics-stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      justify-content: space-between;
       flex: 1;
+      gap: 4px;
     }
 
-    .topic-block {
-      padding-bottom: 10px;
+    .topic-wrapper {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topic-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      position: relative;
-    }
-    .divider-svg {
-      width: 100%;
-      height: 8px;
-      display: block;
-      margin-top: 4px;
+      padding: 4px 0;
     }
 
-    .topic-text {
+    .topic-content {
       flex: 1;
     }
 
-    .topic-title {
-      font-family: 'Sree Krushnadevaraya', 'Patrick Hand', serif;
-      font-size: 35px;
-      font-weight: 700;
-      color: #1d4ed8;
-      line-height: 1.25;
-      margin-bottom: 4px;
+    .topic-header {
       display: flex;
-      align-items: baseline;
-      gap: 10px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
     }
-    .num-hand {
+    .num-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 36px;
+      border: 2.5px solid #1e3a8a;
+      border-radius: 50%;
       font-family: 'Caveat', cursive;
-      font-size: 38px;
+      font-size: 28px;
       font-weight: 700;
       color: #1e3a8a;
+      flex-shrink: 0;
     }
+    .topic-title {
+      font-family: 'Sree Krushnadevaraya', 'Patrick Hand', serif;
+      font-size: 33px;
+      font-weight: 700;
+      line-height: 1.22;
+    }
+    .title-blue { color: #1d4ed8; }
+    .title-purple { color: #6d28d9; }
+    .title-green { color: #047857; }
+    .title-orange { color: #c2410c; }
+    .title-maroon { color: #9f1239; }
 
     .bullet-list {
       list-style: none;
-      padding-left: 20px;
+      padding-left: 16px;
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
     .bullet-item {
       font-family: 'NTR', 'Patrick Hand', sans-serif;
-      font-size: 29px;
-      line-height: 1.32;
-      color: #1e293b;
-    }
-    .bullet-dot {
+      font-size: 26px;
+      line-height: 1.3;
       color: #0f172a;
-      margin-right: 8px;
-      font-weight: 700;
     }
-    .arrow-mark {
-      color: #047857;
-      font-weight: 700;
-      margin-left: 16px;
-      margin-right: 8px;
+    .sub-item {
+      font-family: 'NTR', 'Patrick Hand', sans-serif;
+      font-size: 25px;
+      line-height: 1.28;
+      color: #1e3a8a;
+      padding-left: 24px;
     }
-    .label-maroon {
-      color: #9f1239;
-      font-weight: 700;
-    }
-    .label-green {
-      color: #065f46;
-      font-weight: 700;
-    }
+    .dot-mark { color: #0f172a; font-weight: 700; margin-right: 8px; }
+    .arrow-mark { color: #047857; font-weight: 700; margin-right: 8px; }
+    .label-bold { color: #881337; font-weight: 700; }
 
+    /* Pastel Marker Highlights matching reference */
     .hl-yellow {
-      background: linear-gradient(104deg, rgba(254,240,138,0) 0.9%, rgba(254,240,138,1) 2.4%, rgba(254,240,138,0.65) 5.8%, rgba(254,240,138,0.95) 93%, rgba(254,240,138,0.7) 98%, rgba(254,240,138,0) 100%);
+      background: linear-gradient(104deg, rgba(254,240,138,0) 1%, rgba(254,240,138,1) 3%, rgba(254,240,138,0.85) 95%, rgba(254,240,138,0) 100%);
       padding: 0 6px;
       border-radius: 4px;
+      font-weight: 700;
     }
     .hl-pink {
-      background: linear-gradient(104deg, rgba(252,231,243,0) 0.9%, rgba(252,231,243,1) 2.4%, rgba(252,231,243,0.75) 5.8%, rgba(252,231,243,0.95) 93%, rgba(252,231,243,0.7) 98%, rgba(252,231,243,0) 100%);
+      background: linear-gradient(104deg, rgba(252,231,243,0) 1%, rgba(252,231,243,1) 3%, rgba(252,231,243,0.9) 95%, rgba(252,231,243,0) 100%);
       padding: 0 6px;
       border-radius: 4px;
+      font-weight: 700;
     }
     .hl-blue {
-      background: linear-gradient(104deg, rgba(219,234,254,0) 0.9%, rgba(219,234,254,1) 2.4%, rgba(219,234,254,0.75) 5.8%, rgba(219,234,254,0.95) 93%, rgba(219,234,254,0.7) 98%, rgba(219,234,254,0) 100%);
+      background: linear-gradient(104deg, rgba(219,234,254,0) 1%, rgba(219,234,254,1) 3%, rgba(219,234,254,0.9) 95%, rgba(219,234,254,0) 100%);
       padding: 0 6px;
       border-radius: 4px;
+      font-weight: 700;
+    }
+    .hl-green {
+      background: linear-gradient(104deg, rgba(220,252,231,0) 1%, rgba(220,252,231,1) 3%, rgba(220,252,231,0.9) 95%, rgba(220,252,231,0) 100%);
+      padding: 0 6px;
+      border-radius: 4px;
+      font-weight: 700;
     }
 
-    /* Borderless Illustration Floating Directly on Paper */
-    .topic-art {
-      width: 155px;
-      height: 145px;
+    /* Borderless Hand-Drawn Watercolor Sketch on Right */
+    .topic-sketch {
+      width: 195px;
+      height: 175px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .topic-art img {
-      max-width: 100%;
-      max-height: 100%;
+    .topic-sketch img {
+      width: 100%;
+      height: 100%;
       object-fit: contain;
       mix-blend-mode: multiply;
-      filter: contrast(1.05) saturate(1.15);
-    }
-    .topic-art .fallback-emoji {
-      font-size: 82px;
-      filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.12));
+      filter: contrast(1.08) saturate(1.15);
     }
 
-    .recall-box {
-      margin-top: 10px;
-      border: 2.5px solid #6b21a8;
-      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-      background: rgba(250, 245, 255, 0.72);
-      padding: 12px 24px 14px 24px;
+    /* Colored Wavy Line Divider */
+    .wavy-divider {
+      width: 100%;
+      height: 9px;
+      display: block;
+      margin-top: 2px;
     }
-    .recall-title {
-      font-family: 'Caveat', cursive;
-      font-size: 34px;
-      font-weight: 700;
-      color: #7e22ce;
+
+    /* Bottom Banner Box matching reference */
+    .bottom-banner {
+      margin-top: 8px;
+      border: 2px solid #94a3b8;
+      border-radius: 14px;
+      background: #f1f5f9;
+      padding: 10px 20px;
       text-align: center;
-      margin-bottom: 4px;
-    }
-    .recall-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-    .recall-item {
       font-family: 'NTR', 'Patrick Hand', sans-serif;
-      font-size: 26px;
+      font-size: 25px;
       line-height: 1.3;
       color: #1e293b;
+      font-weight: 600;
     }
-    .recall-key {
-      color: #065f46;
-      font-weight: 700;
-    }
-    .recall-val {
-      color: #1d4ed8;
+    .banner-highlight {
+      color: #b91c1c;
       font-weight: 700;
     }
 
     .footer-bar {
-      margin-top: 8px;
+      margin-top: 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: 'Caveat', cursive;
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
       color: #64748b;
     }
@@ -211,23 +217,16 @@
 </head>
 <body>
   <div class="top-header">
-    <div class="header-wrap">
-      <div class="header-text">★ ప్రముఖ తాజా అంశాలు – {{DATE_STR}}</div>
-      <svg class="wavy-svg" viewBox="0 0 600 12" preserveAspectRatio="none">
-        <path d="M0,6 Q15,0 30,6 T60,6 T90,6 T120,6 T150,6 T180,6 T210,6 T240,6 T270,6 T300,6 T330,6 T360,6 T390,6 T420,6 T450,6 T480,6 T510,6 T540,6 T570,6 T600,6" fill="none" stroke="#be123c" stroke-width="3" stroke-linecap="round"/>
-      </svg>
-    </div>
+    <span class="header-star">⭐</span>
+    <div class="header-pill">ప్రముఖ తాజా అంశాలు – {{DATE_STR}}</div>
   </div>
 
-  <div class="points-container">
+  <div class="topics-stack">
     {{TOPICS_HTML}}
   </div>
 
-  <div class="recall-box">
-    <div class="recall-title">Quick Recall – One Liners</div>
-    <ul class="recall-list">
-      {{RECALL_HTML}}
-    </ul>
+  <div class="bottom-banner">
+    ⭐ ఈ అంశాలు పోటీ పరీక్షలకు చాలా ముఖ్యమైనవి. క్రమం తప్పకుండా అభ్యసించండి, <span class="banner-highlight">విజయం సాధించండి !</span> ✅
   </div>
 
   <div class="footer-bar">
@@ -236,3 +235,4 @@
   </div>
 </body>
 </html>
+
