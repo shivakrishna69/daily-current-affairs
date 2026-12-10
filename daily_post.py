@@ -9,7 +9,6 @@ import requests
 from groq import Groq
 from playwright.sync_api import sync_playwright
 from pydantic import BaseModel, ConfigDict, Field
-from youtube_transcript_api import YouTubeTranscriptApi
 
 
 class CurrentAffairPoint(BaseModel):
@@ -68,17 +67,20 @@ def get_latest_video_id(channel_id: str) -> tuple[str, str]:
 
 
 def fetch_transcript_text(video_id: str) -> str:
-    """Fetch transcript preferring Telugu, English, or Hindi captions."""
-    ytt_api = YouTubeTranscriptApi()
-    transcript_list = ytt_api.list(video_id)
-
-    try:
-        transcript = transcript_list.find_transcript(["te", "en", "hi", "en-IN"])
-    except Exception:
-        transcript = next(iter(transcript_list))
-
-    fetched = transcript.fetch()
-    return " ".join(snippet.text for snippet in fetched)
+    """Fetch transcript via Supadata API to bypass GitHub Actions datacenter IP blocks."""
+    video_url = f"https://www.youtube.com/watch?v={video_id}"
+    resp = requests.get(
+        "https://api.supadata.ai/v1/transcript",
+        params={"url": video_url, "text": "true"},
+        headers={"x-api-key": os.environ["SUPADATA_API_KEY"]},
+        timeout=60,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    content = data.get("content", "")
+    if not content:
+        raise RuntimeError(f"Empty transcript returned for video {video_id}: {data}")
+    return content
 
 
 def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesPayload:
