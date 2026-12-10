@@ -3,7 +3,7 @@ import os
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 import requests
 from groq import Groq
@@ -15,7 +15,7 @@ class BulletLine(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     is_sub_arrow: bool = Field(description="True for '→' sub-points, False for main '•' bullets")
-    label: str = Field(description="Short Telugu label before colon, e.g., 'తేదీ', 'ముఖ్యాంశం', 'ప్రారంభం', 'ఉద్దేశం', '2026 Theme', or empty string")
+    label: str = Field(description="Short Telugu label before colon, e.g., 'తేదీ', 'ముఖ్యాంశం', 'ప్రారంభం', 'ఉద్దేశం', 'స్థానం', or empty string")
     value: str = Field(description="Natural Telugu sentence with key English proper nouns")
     highlight_phrase: str = Field(description="Exact short phrase inside value to highlight with marker, or empty string")
 
@@ -24,10 +24,11 @@ class TopicSection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(description="Telugu-first heading followed by English term, e.g., 'ప్రపంచ సింహాల దినోత్సవం - World Lion Day'")
-    topic_emoji: str = Field(description="Single expressive emoji matching the topic for a hand-drawn sticker look, e.g., '🦁', '🛡️', '🚀', '🏆', '📱'")
+    illustration_keyword: str = Field(description="Simple 1-2 word English object/icon name for vector illustration search, e.g., 'lion', 'smartphone', 'trophy', 'globe', 'medicine'")
+    fallback_emoji: str = Field(description="Single distinct emoji matching ONLY this specific topic")
     bullets: List[BulletLine] = Field(description="3 to 4 crisp exam-oriented bullets/sub-bullets")
-    one_liner_key: str = Field(description="Actual short Telugu topic name for Quick Recall box (NEVER write 'Key Fact'), e.g., 'అంతర్జాతీయ అవినీతి దినోత్సవం'")
-    one_liner_value: str = Field(description="Short 3-6 word Telugu/English answer for Quick Recall box, e.g., 'డిసెంబర్ 9 (Theme: Connecting the Data)'")
+    one_liner_key: str = Field(description="Actual short Telugu topic name for Quick Recall box")
+    one_liner_value: str = Field(description="Short 3-6 word Telugu/English answer for Quick Recall box")
 
 
 class DailySheetPayload(BaseModel):
@@ -81,6 +82,41 @@ def fetch_transcript_text(video_id: str) -> str:
     return content
 
 
+def fetch_clean_illustration(keyword: str, used_urls: set) -> Optional[str]:
+    """Fetch a clean SVG/PNG vector illustration (not a photo) from Wikimedia Commons."""
+    for search_prefix in (f"filetype:drawing {keyword} icon", f"filetype:drawing {keyword}"):
+        try:
+            resp = requests.get(
+                "https://commons.wikimedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "generator": "search",
+                    "gsrsearch": search_prefix,
+                    "gsrnamespace": 6,
+                    "gsrlimit": 5,
+                    "prop": "imageinfo",
+                    "iiprop": "url",
+                    "iiurlwidth": 280,
+                    "format": "json",
+                },
+                headers={"User-Agent": "DailyCurrentAffairsNotesBot/1.0"},
+                timeout=10,
+            )
+            pages = resp.json().get("query", {}).get("pages", {})
+            for page in pages.values():
+                title = page.get("title", "").lower()
+                if any(bad in title for bad in ("logo", "flag", "map", "seal", "coat_of_arms", "diagram")):
+                    continue
+                info = page.get("imageinfo", [{}])[0]
+                thumb = info.get("thumburl") or info.get("url")
+                if thumb and thumb not in used_urls and thumb.lower().endswith((".png", ".svg.png")):
+                    used_urls.add(thumb)
+                    return thumb
+        except Exception:
+            continue
+    return None
+
+
 def pick_available_groq_model(client: Groq) -> str:
     available = [m.id for m in client.models.list().data]
     preferred = [
@@ -110,18 +146,20 @@ def generate_telugu_sheet(transcript_text: str, video_title: str) -> DailySheetP
     You are a Telugu competitive-exam student writing neat handwritten current affairs notes in your notebook for TSPSC, APPSC, SSC, and RRB exams.
     Analyze this transcript ("{video_title}") and extract the 5 most important current affairs topics.
 
-    Strict Style Rules (Match real Telugu student notebook notes):
+    Strict Style Rules:
     1. Write headings with **Telugu FIRST**, followed by the English name: e.g., "అంతర్జాతీయ అవినీతి వ్యతిరేక దినోత్సవం - International Anti-Corruption Day".
-    2. Write bullet explanations predominantly in natural, simple Telugu (75% Telugu, 25% English key terms/names), NOT full English sentences.
-    3. Use Telugu labels like "తేదీ", "ముఖ్యాంశం", "ప్రారంభం", "ఉద్దేశం", "స్థానం", or "2026 Theme".
+    2. Write bullet explanations predominantly in natural, simple Telugu (75% Telugu, 25% English key terms/names).
+    3. Use Telugu labels like "తేదీ", "ముఖ్యాంశం", "ప్రారంభం", "ఉద్దేశం", "స్థానం", or "థీమ్".
     4. Pick a short exact phrase inside each bullet (`highlight_phrase`) to highlight with a marker (dates, numbers, ranks, locations).
-    5. In `one_liner_key`, put the **actual Telugu topic name** (NEVER write generic words like "Key Fact").
-    6. Return ONLY valid JSON matching this exact schema:
+    5. For EACH of the 5 topics, choose a DIFFERENT, concrete 1-word `illustration_keyword` (e.g., "handcuffs", "smartphone", "whatsapp", "trophy", "hospital") AND a DIFFERENT `fallback_emoji` matching that exact topic. Never repeat the same keyword or emoji across topics.
+    6. In `one_liner_key`, put the actual Telugu topic name.
+    7. Return ONLY valid JSON matching this exact schema:
     {{
       "topics": [
         {{
           "title": "Telugu Heading - English Name",
-          "topic_emoji": "⚖️",
+          "illustration_keyword": "concrete english object noun",
+          "fallback_emoji": "distinct emoji",
           "bullets": [
             {{
               "is_sub_arrow": false,
@@ -178,6 +216,9 @@ def render_sheet(sheet: DailySheetPayload, page_handle: str, out_dir: Path) -> P
 
     topics_html = ""
     recall_html = ""
+    used_urls = set()
+    backup_emojis = ["🛡️", "📱", "🏆", "🌍", "📚"]
+    used_emojis = set()
     total = len(sheet.topics)
 
     for idx, topic in enumerate(sheet.topics, start=1):
@@ -188,6 +229,14 @@ def render_sheet(sheet: DailySheetPayload, page_handle: str, out_dir: Path) -> P
             label_part = f'<span class="{label_cls}">{html.escape(b.label)} : </span>' if b.label else ""
             val_part = format_highlighted_value(b.value, b.highlight_phrase, idx + b_idx)
             bullets_html += f'<li class="bullet-item">{prefix}{label_part}{val_part}</li>'
+
+        art_url = fetch_clean_illustration(topic.illustration_keyword, used_urls)
+        if art_url:
+            art_inner = f'<img src="{html.escape(art_url)}" alt="" />'
+        else:
+            emoji = topic.fallback_emoji if topic.fallback_emoji not in used_emojis else backup_emojis[(idx - 1) % len(backup_emojis)]
+            used_emojis.add(emoji)
+            art_inner = f'<span class="fallback-emoji">{html.escape(emoji)}</span>'
 
         divider_svg = ""
         if idx < total:
@@ -204,7 +253,7 @@ def render_sheet(sheet: DailySheetPayload, page_handle: str, out_dir: Path) -> P
               <div class="topic-title"><span class="num-hand">{idx}.</span><span>{html.escape(topic.title)}</span></div>
               <ul class="bullet-list">{bullets_html}</ul>
             </div>
-            <div class="topic-doodle">{html.escape(topic.topic_emoji)}</div>
+            <div class="topic-art">{art_inner}</div>
           </div>
           {divider_svg}
         </div>
