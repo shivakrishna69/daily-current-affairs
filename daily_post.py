@@ -1,5 +1,6 @@
 import html
 import os
+import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -11,30 +12,29 @@ from playwright.sync_api import sync_playwright
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class BulletLine(BaseModel):
+class NoteBullet(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    is_sub_arrow: bool = Field(description="True for '→' sub-points, False for main '•' bullets")
+    is_sub_arrow: bool = Field(description="True for indented '→' sub-points, False for main '•' bullets")
     label: str = Field(description="Short Telugu label before colon, e.g., 'తేదీ', 'ముఖ్యాంశం', 'ప్రారంభం', 'ఉద్దేశం', 'స్థానం', or empty string")
-    value: str = Field(description="Natural Telugu sentence with key English proper nouns")
-    highlight_phrase: str = Field(description="Exact short phrase inside value to highlight with marker, or empty string")
+    value: str = Field(description="Detailed exam-ready Telugu + key English term text")
+    highlight_phrase: str = Field(description="Exact short phrase inside value to highlight with pastel marker (dates, numbers, ranks, locations), or empty string")
 
 
-class TopicSection(BaseModel):
+class TopicCard(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: str = Field(description="Telugu-first heading followed by English term, e.g., 'ప్రపంచ సింహాల దినోత్సవం - World Lion Day'")
-    illustration_keyword: str = Field(description="Simple 1-2 word English object/icon name for vector illustration search, e.g., 'lion', 'smartphone', 'trophy', 'globe', 'medicine'")
-    fallback_emoji: str = Field(description="Single distinct emoji matching ONLY this specific topic")
-    bullets: List[BulletLine] = Field(description="3 to 4 crisp exam-oriented bullets/sub-bullets")
-    one_liner_key: str = Field(description="Actual short Telugu topic name for Quick Recall box")
-    one_liner_value: str = Field(description="Short 3-6 word Telugu/English answer for Quick Recall box")
+    title: str = Field(description="Telugu-first heading + English term, e.g., 'జోజిల్లా స్వరంగ మార్గం (Zojila Tunnel)'")
+    sketch_prompt: str = Field(
+        description="Detailed English prompt for a hand-drawn colored pencil and watercolor illustration of this exact topic on a pure solid white background, no text"
+    )
+    bullets: List[NoteBullet] = Field(description="3 to 4 rich, exam-complete bullets including nested '→' sub-points")
 
 
-class DailySheetPayload(BaseModel):
+class IllustratedSheetPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    topics: List[TopicSection] = Field(description="Exactly 5 most important exam-relevant current affairs topics")
+    topics: List[TopicCard] = Field(description="Exactly 5 complete, exam-rich current affairs topics")
     instagram_caption: str = Field(description="Engaging Telugu + English Instagram caption with hashtags")
 
 
@@ -82,41 +82,6 @@ def fetch_transcript_text(video_id: str) -> str:
     return content
 
 
-def fetch_clean_illustration(keyword: str, used_urls: set) -> Optional[str]:
-    """Fetch a clean SVG/PNG vector illustration (not a photo) from Wikimedia Commons."""
-    for search_prefix in (f"filetype:drawing {keyword} icon", f"filetype:drawing {keyword}"):
-        try:
-            resp = requests.get(
-                "https://commons.wikimedia.org/w/api.php",
-                params={
-                    "action": "query",
-                    "generator": "search",
-                    "gsrsearch": search_prefix,
-                    "gsrnamespace": 6,
-                    "gsrlimit": 5,
-                    "prop": "imageinfo",
-                    "iiprop": "url",
-                    "iiurlwidth": 280,
-                    "format": "json",
-                },
-                headers={"User-Agent": "DailyCurrentAffairsNotesBot/1.0"},
-                timeout=10,
-            )
-            pages = resp.json().get("query", {}).get("pages", {})
-            for page in pages.values():
-                title = page.get("title", "").lower()
-                if any(bad in title for bad in ("logo", "flag", "map", "seal", "coat_of_arms", "diagram")):
-                    continue
-                info = page.get("imageinfo", [{}])[0]
-                thumb = info.get("thumburl") or info.get("url")
-                if thumb and thumb not in used_urls and thumb.lower().endswith((".png", ".svg.png")):
-                    used_urls.add(thumb)
-                    return thumb
-        except Exception:
-            continue
-    return None
-
-
 def pick_available_groq_model(client: Groq) -> str:
     available = [m.id for m in client.models.list().data]
     preferred = [
@@ -137,136 +102,144 @@ def pick_available_groq_model(client: Groq) -> str:
     raise RuntimeError(f"No suitable text model found in: {available}")
 
 
-def generate_telugu_sheet(transcript_text: str, video_title: str) -> DailySheetPayload:
+def generate_illustrated_notes(transcript_text: str, video_title: str) -> IllustratedSheetPayload:
     client = Groq(api_key=os.environ["GROQ_API_KEY"])
     model_id = pick_available_groq_model(client)
     print(f"Using Groq model: {model_id}")
 
     prompt = f"""
-    You are a Telugu competitive-exam student writing neat handwritten current affairs notes in your notebook for TSPSC, APPSC, SSC, and RRB exams.
-    Analyze this transcript ("{video_title}") and extract the 5 most important current affairs topics.
+    You are a top TSPSC/APPSC educator creating illustrated handwritten current affairs notes (matching @tspsc_decoded's signature style).
+    Analyze this transcript ("{video_title}") and extract the 5 most important current affairs topics with complete, exam-ready facts.
 
-    Strict Style Rules:
-    1. Write headings with **Telugu FIRST**, followed by the English name: e.g., "అంతర్జాతీయ అవినీతి వ్యతిరేక దినోత్సవం - International Anti-Corruption Day".
-    2. Write bullet explanations predominantly in natural, simple Telugu (75% Telugu, 25% English key terms/names).
-    3. Use Telugu labels like "తేదీ", "ముఖ్యాంశం", "ప్రారంభం", "ఉద్దేశం", "స్థానం", or "థీమ్".
-    4. Pick a short exact phrase inside each bullet (`highlight_phrase`) to highlight with a marker (dates, numbers, ranks, locations).
-    5. For EACH of the 5 topics, choose a DIFFERENT, concrete 1-word `illustration_keyword` (e.g., "handcuffs", "smartphone", "whatsapp", "trophy", "hospital") AND a DIFFERENT `fallback_emoji` matching that exact topic. Never repeat the same keyword or emoji across topics.
-    6. In `one_liner_key`, put the actual Telugu topic name.
-    7. Return ONLY valid JSON matching this exact schema:
+    Strict Content & Visual Rules:
+    1. Title: Write Telugu heading FIRST, followed by English term in brackets or after a dash (e.g., "జోజిల్లా స్వరంగ మార్గం (Zojila Tunnel)").
+    2. Completeness: Every topic MUST have 3 to 4 rich, detailed bullets (including `→` sub-points where helpful) covering who/what/where/when/numbers/ranks so the notes feel thorough and complete.
+    3. Highlights: Pick a short exact phrase (`highlight_phrase`) inside each bullet to highlight with pastel marker (e.g., dates, km/crore numbers, ranks, locations, scheme names).
+    4. Custom Watercolor Illustration (`sketch_prompt`): For EACH of the 5 topics, write a clear English visual description for a hand-drawn colored pencil and watercolor illustration isolated on a pure solid white background, NO text/words in the image (e.g., "hand drawn watercolor and colored pencil sketch of a mountain tunnel highway through snowy peaks, isolated on pure white background, no text").
+    5. Return ONLY valid JSON matching this exact schema:
     {{
       "topics": [
         {{
-          "title": "Telugu Heading - English Name",
-          "illustration_keyword": "concrete english object noun",
-          "fallback_emoji": "distinct emoji",
+          "title": "Telugu Heading (English Term)",
+          "sketch_prompt": "hand drawn watercolor sketch of ..., isolated on pure white background, no text",
           "bullets": [
             {{
               "is_sub_arrow": false,
               "label": "తేదీ",
-              "value": "డిసెంబర్ 9న నిర్వహిస్తారు",
-              "highlight_phrase": "డిసెంబర్ 9"
+              "value": "డిసెంబర్ 9, 2026 న నిర్వహించారు",
+              "highlight_phrase": "డిసెంబర్ 9, 2026"
             }}
-          ],
-          "one_liner_key": "అంతర్జాతీయ అవినీతి వ్యతిరేక దినోత్సవం",
-          "one_liner_value": "డిసెంబర్ 9"
+          ]
         }}
       ],
       "instagram_caption": "Engaging Telugu + English Instagram caption with hashtags"
     }}
 
     Transcript:
-    {transcript_text[:10000]}
+    {transcript_text[:11000]}
     """
 
     kwargs = {
         "model": model_id,
         "messages": [
-            {"role": "system", "content": "You output authentic Telugu-first competitive exam notebook notes in strict JSON."},
+            {"role": "system", "content": "You output complete, exam-rich Telugu + English illustrated notebook notes in strict JSON."},
             {"role": "user", "content": prompt},
         ],
         "response_format": {"type": "json_object"},
-        "max_completion_tokens": 4096,
+        "max_completion_tokens": 5000,
         "temperature": 0.3,
     }
     if "gpt-oss" in model_id or "qwen3" in model_id:
         kwargs["reasoning_effort"] = "low"
 
     response = client.chat.completions.create(**kwargs)
-    return DailySheetPayload.model_validate_json(response.choices[0].message.content)
+    return IllustratedSheetPayload.model_validate_json(response.choices[0].message.content)
 
 
-def format_highlighted_value(value: str, highlight: str, idx: int) -> str:
+def generate_topic_sketch(sketch_prompt: str, idx: int, out_dir: Path) -> Optional[str]:
+    """Generate a custom watercolor/colored-pencil sketch on pure white background and save locally."""
+    full_prompt = f"{sketch_prompt}, hand drawn colored pencil and watercolor notebook illustration, isolated on pure solid white background, clean edges, no text, no letters, no watermark"
+    encoded = urllib.parse.quote(full_prompt)
+    url = f"https://image.pollinations.ai/prompt/{encoded}?width=400&height=360&seed={100 + idx * 17}&nologo=true"
+
+    img_path = out_dir / f"sketch_{idx}.jpg"
+    try:
+        resp = requests.get(url, timeout=45)
+        if resp.status_code == 200 and len(resp.content) > 2000:
+            img_path.write_bytes(resp.content)
+            return img_path.resolve().as_uri()
+    except Exception as e:
+        print(f"Sketch generation warning for topic {idx}: {e}")
+    return None
+
+
+def format_pastel_highlight(value: str, highlight: str, color_idx: int) -> str:
     escaped_val = html.escape(value)
     if not highlight:
         return escaped_val
     escaped_hl = html.escape(highlight)
     if escaped_hl not in escaped_val:
         return escaped_val
-    hl_class = ["hl-yellow", "hl-pink", "hl-blue"][idx % 3]
-    return escaped_val.replace(escaped_hl, f'<span class="{hl_class}">{escaped_hl}</span>', 1)
+    hl_cls = ["hl-yellow", "hl-pink", "hl-blue", "hl-green"][color_idx % 4]
+    return escaped_val.replace(escaped_hl, f'<span class="{hl_cls}">{escaped_hl}</span>', 1)
 
 
-def render_sheet(sheet: DailySheetPayload, page_handle: str, out_dir: Path) -> Path:
+def render_sheet(sheet: IllustratedSheetPayload, page_handle: str, out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     template_str = Path("template.html").read_text(encoding="utf-8")
 
     ist = timezone(timedelta(hours=5, minutes=30))
     date_str = datetime.now(ist).strftime("%d %b %Y").upper()
 
+    title_colors = ["title-blue", "title-purple", "title-green", "title-orange", "title-maroon"]
+    divider_colors = ["#10b981", "#f43f5e", "#f59e0b", "#6366f1", "#14b8a6"]
+
     topics_html = ""
-    recall_html = ""
-    used_urls = set()
-    backup_emojis = ["🛡️", "📱", "🏆", "🌍", "📚"]
-    used_emojis = set()
     total = len(sheet.topics)
 
     for idx, topic in enumerate(sheet.topics, start=1):
+        t_color = title_colors[(idx - 1) % len(title_colors)]
+        d_color = divider_colors[(idx - 1) % len(divider_colors)]
+
         bullets_html = ""
         for b_idx, b in enumerate(topic.bullets):
-            prefix = '<span class="arrow-mark">→</span>' if b.is_sub_arrow else '<span class="bullet-dot">•</span>'
-            label_cls = "label-maroon" if b_idx % 2 == 0 else "label-green"
-            label_part = f'<span class="{label_cls}">{html.escape(b.label)} : </span>' if b.label else ""
-            val_part = format_highlighted_value(b.value, b.highlight_phrase, idx + b_idx)
-            bullets_html += f'<li class="bullet-item">{prefix}{label_part}{val_part}</li>'
+            val_part = format_pastel_highlight(b.value, b.highlight_phrase, idx + b_idx)
+            label_part = f'<span class="label-bold">{html.escape(b.label)} : </span>' if b.label else ""
+            if b.is_sub_arrow:
+                bullets_html += f'<li class="sub-item"><span class="arrow-mark">→</span>{label_part}{val_part}</li>'
+            else:
+                bullets_html += f'<li class="bullet-item"><span class="dot-mark">•</span>{label_part}{val_part}</li>'
 
-        art_url = fetch_clean_illustration(topic.illustration_keyword, used_urls)
-        if art_url:
-            art_inner = f'<img src="{html.escape(art_url)}" alt="" />'
-        else:
-            emoji = topic.fallback_emoji if topic.fallback_emoji not in used_emojis else backup_emojis[(idx - 1) % len(backup_emojis)]
-            used_emojis.add(emoji)
-            art_inner = f'<span class="fallback-emoji">{html.escape(emoji)}</span>'
+        sketch_uri = generate_topic_sketch(topic.sketch_prompt, idx, out_dir)
+        sketch_html = f'<div class="topic-sketch"><img src="{sketch_uri}" alt="" /></div>' if sketch_uri else ""
 
         divider_svg = ""
         if idx < total:
-            divider_svg = """
-            <svg class="divider-svg" viewBox="0 0 900 8" preserveAspectRatio="none">
-              <path d="M0,4 Q225,1 450,4 T900,4" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/>
+            divider_svg = f"""
+            <svg class="wavy-divider" viewBox="0 0 900 10" preserveAspectRatio="none">
+              <path d="M0,5 Q15,0 30,5 T60,5 T90,5 T120,5 T150,5 T180,5 T210,5 T240,5 T270,5 T300,5 T330,5 T360,5 T390,5 T420,5 T450,5 T480,5 T510,5 T540,5 T570,5 T600,5 T630,5 T660,5 T690,5 T720,5 T750,5 T780,5 T810,5 T840,5 T870,5 T900,5" fill="none" stroke="{d_color}" stroke-width="2.2" stroke-linecap="round"/>
             </svg>
             """
 
         topics_html += f"""
-        <div>
-          <div class="topic-block">
-            <div class="topic-text">
-              <div class="topic-title"><span class="num-hand">{idx}.</span><span>{html.escape(topic.title)}</span></div>
+        <div class="topic-wrapper">
+          <div class="topic-row">
+            <div class="topic-content">
+              <div class="topic-header">
+                <span class="num-circle">{idx}</span>
+                <div class="topic-title {t_color}">{html.escape(topic.title)}</div>
+              </div>
               <ul class="bullet-list">{bullets_html}</ul>
             </div>
-            <div class="topic-art">{art_inner}</div>
+            {sketch_html}
           </div>
           {divider_svg}
         </div>
         """
 
-        recall_html += f"""
-        <li class="recall-item">* <span class="recall-key">{html.escape(topic.one_liner_key)}</span> : <span class="recall-val">{html.escape(topic.one_liner_value)}</span></li>
-        """
-
     filled_html = (
         template_str.replace("{{DATE_STR}}", date_str)
         .replace("{{TOPICS_HTML}}", topics_html)
-        .replace("{{RECALL_HTML}}", recall_html)
         .replace("{{PAGE_HANDLE}}", html.escape(page_handle))
     )
 
@@ -313,10 +286,10 @@ def main():
     print(f"Processing latest video: {title} ({video_id})")
 
     transcript = fetch_transcript_text(video_id)
-    sheet = generate_telugu_sheet(transcript, title)
+    sheet = generate_illustrated_notes(transcript, title)
     png_path = render_sheet(sheet, page_handle, Path("output"))
     send_to_telegram(png_path, sheet.instagram_caption)
-    print("Done! Study sheet delivered to Telegram.")
+    print("Done! Illustrated study sheet delivered to Telegram.")
 
 
 if __name__ == "__main__":
