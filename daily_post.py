@@ -49,7 +49,6 @@ def get_latest_video_id(channel_id: str) -> tuple[str, str]:
     if not entries:
         raise RuntimeError("No videos found in channel RSS feed.")
 
-    # Prefer the latest video with 'Current Affairs' in the title (skipping Shorts)
     for entry in entries:
         title = entry.find("atom:title", ns).text or ""
         link = entry.find("atom:link", ns).attrib.get("href", "")
@@ -57,7 +56,6 @@ def get_latest_video_id(channel_id: str) -> tuple[str, str]:
             video_id = entry.find("yt:videoId", ns).text
             return video_id, title
 
-    # Fallback to the newest non-Short video
     for entry in entries:
         link = entry.find("atom:link", ns).attrib.get("href", "")
         if "/shorts/" not in link:
@@ -83,9 +81,37 @@ def fetch_transcript_text(video_id: str) -> str:
     return content
 
 
+def pick_available_groq_model(client: Groq) -> str:
+    """Inspect active models on your Groq account and pick the best supported chat model."""
+    available = [m.id for m in client.models.list().data]
+    print(f"Available Groq models on account: {available}")
+
+    preferred = [
+        "llama-3.3-70b-versatile",
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+        "meta-llama/llama-4-maverick-17b-128e-instruct",
+        "qwen/qwen3-32b",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "llama-3.1-8b-instant",
+    ]
+    for model_id in preferred:
+        if model_id in available:
+            return model_id
+
+    # Fallback: pick any non-whisper, non-guard model enabled on the account
+    for model_id in available:
+        if not any(skip in model_id.lower() for skip in ("whisper", "guard", "tts", "orpheus")):
+            return model_id
+
+    raise RuntimeError(f"No suitable text generation model found in: {available}")
+
+
 def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesPayload:
     """Use Groq API to summarize and translate transcript into structured Telugu study notes."""
     client = Groq(api_key=os.environ["GROQ_API_KEY"])
+    model_id = pick_available_groq_model(client)
+    print(f"Using Groq model: {model_id}")
 
     prompt = f"""
     You are an expert competitive-exam current affairs educator for Telangana & Andhra Pradesh (TSPSC, APPSC, SSC, RRB).
@@ -108,22 +134,28 @@ def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesP
     }}
 
     Transcript:
-    {transcript_text[:15000]}
+    {transcript_text[:10000]}
     """
 
-    response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        messages=[
+    kwargs = {
+        "model": model_id,
+        "messages": [
             {
                 "role": "system",
                 "content": "You output accurate, exam-ready Telugu current affairs study notes in strict JSON.",
             },
             {"role": "user", "content": prompt},
         ],
-        response_format={"type": "json_object"},
-        max_tokens=3000,
-        temperature=0.3,
-    )
+        "response_format": {"type": "json_object"},
+        "max_completion_tokens": 4096,
+        "temperature": 0.3,
+    }
+
+    # Keep reasoning minimal on reasoning models so output tokens aren't exhausted
+    if "gpt-oss" in model_id or "qwen3" in model_id:
+        kwargs["reasoning_effort"] = "low"
+
+    response = client.chat.completions.create(**kwargs)
     return DailyNotesPayload.model_validate_json(response.choices[0].message.content)
 
 
