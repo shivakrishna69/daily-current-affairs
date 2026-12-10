@@ -97,7 +97,7 @@ def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesP
     3. Include key dates, names, awards, schemes, or places accurately.
 
     Transcript:
-    {transcript_text[:35000]}
+    {transcript_text[:12000]}
     """
 
     response = client.chat.completions.create(
