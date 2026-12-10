@@ -1,5 +1,4 @@
 import html
-import json
 import os
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
@@ -9,22 +8,35 @@ from typing import List
 import requests
 from groq import Groq
 from playwright.sync_api import sync_playwright
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from youtube_transcript_api import YouTubeTranscriptApi
 
 
 class CurrentAffairPoint(BaseModel):
-    category: str = Field(description="Short Telugu category tag, e.g., జాతీయం, అంతర్జాతీయం, సైన్స్ & టెక్, క్రీడలు, అవార్డులు")
+    model_config = ConfigDict(extra="forbid")
+
+    category: str = Field(
+        description="Short Telugu category tag, e.g., జాతీయం, అంతర్జాతీయం, సైన్స్ & టెక్, క్రీడలు, అవార్డులు"
+    )
     headline: str = Field(description="Crisp 1-line Telugu headline of the news")
-    explanation: str = Field(description="2-3 short, exam-focused sentences in natural, easy-to-read Telugu")
+    explanation: str = Field(
+        description="2-3 short, exam-focused sentences in natural, easy-to-read Telugu"
+    )
 
 
 class DailyNotesPayload(BaseModel):
-    points: List[CurrentAffairPoint] = Field(description="Exactly 6 most important exam-relevant current affairs points")
-    instagram_caption: str = Field(description="Engaging Telugu + English Instagram caption with relevant hashtags")
+    model_config = ConfigDict(extra="forbid")
+
+    points: List[CurrentAffairPoint] = Field(
+        description="Exactly 6 most important exam-relevant current affairs points"
+    )
+    instagram_caption: str = Field(
+        description="Engaging Telugu + English Instagram caption with relevant hashtags"
+    )
 
 
 def get_latest_video_id(channel_id: str) -> tuple[str, str]:
+    """Find the most recent 'Current Affairs' video from the channel's RSS feed."""
     rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
     resp = requests.get(rss_url, timeout=20)
     resp.raise_for_status()
@@ -34,16 +46,29 @@ def get_latest_video_id(channel_id: str) -> tuple[str, str]:
         "atom": "http://www.w3.org/2005/Atom",
         "yt": "http://www.youtube.com/xml/schemas/2015",
     }
-    entry = root.find("atom:entry", ns)
-    if entry is None:
+    entries = root.findall("atom:entry", ns)
+    if not entries:
         raise RuntimeError("No videos found in channel RSS feed.")
 
-    video_id = entry.find("yt:videoId", ns).text
-    title = entry.find("atom:title", ns).text
-    return video_id, title
+    # Prefer the latest video with 'Current Affairs' in the title (skipping Shorts)
+    for entry in entries:
+        title = entry.find("atom:title", ns).text or ""
+        link = entry.find("atom:link", ns).attrib.get("href", "")
+        if "current affairs" in title.lower() and "/shorts/" not in link:
+            video_id = entry.find("yt:videoId", ns).text
+            return video_id, title
+
+    # Fallback to the newest non-Short video
+    for entry in entries:
+        link = entry.find("atom:link", ns).attrib.get("href", "")
+        if "/shorts/" not in link:
+            return entry.find("yt:videoId", ns).text, entry.find("atom:title", ns).text
+
+    return entries[0].find("yt:videoId", ns).text, entries[0].find("atom:title", ns).text
 
 
 def fetch_transcript_text(video_id: str) -> str:
+    """Fetch transcript preferring Telugu, English, or Hindi captions."""
     ytt_api = YouTubeTranscriptApi()
     transcript_list = ytt_api.list(video_id)
 
@@ -57,6 +82,7 @@ def fetch_transcript_text(video_id: str) -> str:
 
 
 def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesPayload:
+    """Use Groq API to summarize and translate transcript into structured Telugu study notes."""
     client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
     prompt = f"""
@@ -75,7 +101,10 @@ def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesP
     response = client.chat.completions.create(
         model="openai/gpt-oss-120b",
         messages=[
-            {"role": "system", "content": "You output accurate, exam-ready Telugu current affairs study notes in strict JSON."},
+            {
+                "role": "system",
+                "content": "You output accurate, exam-ready Telugu current affairs study notes in strict JSON.",
+            },
             {"role": "user", "content": prompt},
         ],
         response_format={
@@ -92,6 +121,7 @@ def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesP
 
 
 def render_slides(notes: DailyNotesPayload, page_handle: str, out_dir: Path) -> List[Path]:
+    """Render 3 points per slide into 1080x1350 PNG images using Playwright."""
     out_dir.mkdir(parents=True, exist_ok=True)
     template_str = Path("template.html").read_text(encoding="utf-8")
 
@@ -139,6 +169,7 @@ def render_slides(notes: DailyNotesPayload, page_handle: str, out_dir: Path) -> 
 
 
 def send_to_telegram(image_paths: List[Path], caption: str) -> None:
+    """Send rendered PNG slides and Instagram caption to Telegram."""
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
     chat_id = os.environ["TELEGRAM_CHAT_ID"]
     base_url = f"https://api.telegram.org/bot{bot_token}"
@@ -176,4 +207,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
