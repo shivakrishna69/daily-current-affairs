@@ -95,13 +95,24 @@ def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesP
     1. Write everything in clear, natural, grammatically accurate Telugu (avoid awkward literal machine translations).
     2. Keep each explanation concise (35–50 words) so it fits cleanly inside a handwritten-style study card.
     3. Include key dates, names, awards, schemes, or places accurately.
+    4. Return ONLY valid JSON matching this exact structure:
+    {{
+      "points": [
+        {{
+          "category": "జాతీయం",
+          "headline": "1-line Telugu headline",
+          "explanation": "2-3 short exam-focused sentences in Telugu"
+        }}
+      ],
+      "instagram_caption": "Engaging Telugu + English Instagram caption with hashtags"
+    }}
 
     Transcript:
-    {transcript_text[:12000]}
+    {transcript_text[:15000]}
     """
 
     response = client.chat.completions.create(
-        model="openai/gpt-oss-120b",
+        model="llama-3.3-70b-versatile",
         messages=[
             {
                 "role": "system",
@@ -109,14 +120,8 @@ def generate_telugu_notes(transcript_text: str, video_title: str) -> DailyNotesP
             },
             {"role": "user", "content": prompt},
         ],
-        response_format={
-            "type": "json_schema",
-            "json_schema": {
-                "name": "daily_notes",
-                "strict": True,
-                "schema": DailyNotesPayload.model_json_schema(),
-            },
-        },
+        response_format={"type": "json_object"},
+        max_tokens=3000,
         temperature=0.3,
     )
     return DailyNotesPayload.model_validate_json(response.choices[0].message.content)
